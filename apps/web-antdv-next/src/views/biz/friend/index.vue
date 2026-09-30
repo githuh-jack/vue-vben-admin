@@ -15,9 +15,8 @@ const loading = ref(false);
 
 const columns = [
   { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
-  { title: '发起方ID', dataIndex: 'userId', key: 'userId', width: 110 },
-  { title: '被加方', dataIndex: 'friendName', key: 'friendName', width: 120 },
-  { title: '被加方ID', dataIndex: 'friendId', key: 'friendId', width: 110 },
+  { title: '发起方', dataIndex: 'userId', key: 'userId', width: 160 },
+  { title: '被加方', dataIndex: 'friendName', key: 'friendName', width: 160 },
   { title: '申请备注', dataIndex: 'applyRemark', key: 'applyRemark', ellipsis: true },
   { title: '添加时间', dataIndex: 'addTime', key: 'addTime', width: 170 },
   { title: '状态', dataIndex: 'status', key: 'status', width: 100 },
@@ -61,7 +60,10 @@ onMounted(loadData);
       size="middle"
     >
       <template #bodyCell="{ column, record }">
-        <template v-if="column.dataIndex === 'status'">
+        <template v-if="column.key === 'userId'">
+          {{ record.userName }} · {{ record.userNo }}
+        </template>
+        <template v-else-if="column.dataIndex === 'status'">
           <Tag :color="statusMap[record.status]?.color || 'default'">
             {{ statusMap[record.status]?.text || record.status }}
           </Tag>

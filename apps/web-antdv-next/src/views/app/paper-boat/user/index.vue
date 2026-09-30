@@ -3,8 +3,9 @@ import { onMounted, reactive, ref, shallowRef } from 'vue';
 
 import { Page } from '@vben/common-ui';
 
-import { Button, Input, message, Switch, Table } from 'antdv-next';
+import { Button, Input, message, Modal, Switch, Table } from 'antdv-next';
 
+import { freezeBizUser, unfreezeBizUser } from '#/api/biz';
 import { getPaperBoatUserList } from '#/api/system/paperBoat';
 
 defineOptions({ name: 'PaperBoatUser' });
@@ -26,6 +27,7 @@ const columns = [
   { title: '邀请码', dataIndex: 'invite_code', width: 100 },
   { title: '状态', dataIndex: 'status', width: 90 },
   { title: '注册时间', dataIndex: 'sys001', width: 170 },
+  { title: '操作', key: 'action', width: 100, fixed: 'right' as const },
 ];
 
 async function loadData() {
@@ -51,6 +53,31 @@ function handleTableChange(pagination: any) {
   query.page = pagination.current;
   query.limit = pagination.pageSize;
   loadData();
+}
+
+function handleToggleStatus(record: any) {
+  const freeze = record.status === 1;
+  Modal.confirm({
+    title: freeze ? '冻结用户' : '解冻用户',
+    content: freeze
+      ? `确定冻结用户「${record.nickname || record.username}」吗？冻结后无法登录。`
+      : `确定解冻用户「${record.nickname || record.username}」吗？`,
+    okType: freeze ? 'danger' : 'primary',
+    onOk: async () => {
+      try {
+        if (freeze) {
+          await freezeBizUser(record.id);
+          message.success('已冻结');
+        } else {
+          await unfreezeBizUser(record.id);
+          message.success('已解冻');
+        }
+        loadData();
+      } catch {
+        message.error(freeze ? '冻结失败' : '解冻失败');
+      }
+    },
+  });
 }
 
 onMounted(loadData);
@@ -87,6 +114,25 @@ onMounted(loadData);
       <template #bodyCell="{ column, record }">
         <template v-if="column.dataIndex === 'status'">
           <Switch :checked="record.status === 1" checked-children="启用" disabled un-checked-children="停用" />
+        </template>
+        <template v-else-if="column.key === 'action'">
+          <Button
+            v-if="record.status === 1"
+            danger
+            size="small"
+            type="link"
+            @click="handleToggleStatus(record)"
+          >
+            冻结
+          </Button>
+          <Button
+            v-else
+            size="small"
+            type="link"
+            @click="handleToggleStatus(record)"
+          >
+            解冻
+          </Button>
         </template>
       </template>
     </Table>

@@ -3,7 +3,7 @@ import { onMounted, reactive, ref, shallowRef } from 'vue';
 
 import { Page } from '@vben/common-ui';
 
-import { Button, Input, InputNumber, message, Table } from 'antdv-next';
+import { Button, Input, message, Table } from 'antdv-next';
 
 import { getPaperBoatRewardList } from '#/api/system/paperBoat';
 
@@ -15,19 +15,23 @@ const total = ref(0);
 const query = reactive({
   page: 1,
   limit: 10,
-  rewardType: '',
-  userId: undefined as number | undefined,
+  keyword: '',
 });
 
 const columns = [
   { title: 'ID', dataIndex: 'id', width: 70 },
-  { title: '用户ID', dataIndex: 'user_id', width: 90 },
-  { title: '奖励类型', dataIndex: 'reward_type', width: 140 },
+  { title: '编号', dataIndex: 'user_no', width: 100 },
+  { title: '用户', dataIndex: 'user_name', width: 120 },
+  { title: '奖励类型', dataIndex: 'reward_type', width: 120 },
+  { title: '奖励说明', dataIndex: 'remark', ellipsis: true },
   { title: '奖励铜钱(文)', dataIndex: 'reward_coins', width: 120 },
-  { title: '奖励日期', dataIndex: 'reward_date', width: 110 },
-  { title: '备注', dataIndex: 'remark', ellipsis: true },
-  { title: '创建时间', dataIndex: 'sys001', width: 170 },
+  { title: '奖励日期', dataIndex: 'reward_date', width: 170 },
 ];
+
+const rewardTypeMap: Record<string, string> = {
+  register: '注册奖励',
+  reward: '每日奖励',
+};
 
 async function loadData() {
   loading.value = true;
@@ -37,7 +41,7 @@ async function loadData() {
     total.value = res?.total ?? 0;
   } catch (error) {
     console.error(error);
-    message.error('加载失败(需先在应用管理执行"初始化相关表")');
+    message.error('加载失败');
   } finally {
     loading.value = false;
   }
@@ -60,15 +64,10 @@ onMounted(loadData);
 <template>
   <Page>
     <div class="mb-4 flex flex-wrap items-center gap-2">
-      <InputNumber
-        v-model:value="query.userId"
-        placeholder="用户ID"
-        style="width: 140px"
-      />
       <Input
-        v-model:value="query.rewardType"
+        v-model:value="query.keyword"
         allow-clear
-        placeholder="奖励类型(如daily_login)"
+        placeholder="笔名 / 编号"
         style="width: 200px"
         @press-enter="handleSearch"
       />
@@ -89,6 +88,20 @@ onMounted(loadData);
       :scroll="{ x: 900 }"
       size="middle"
       @change="handleTableChange"
-    />
+    >
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.dataIndex === 'reward_type'">
+          {{ rewardTypeMap[record.reward_type] || record.reward_type }}
+        </template>
+        <template v-else-if="column.dataIndex === 'reward_coins'">
+          <span style="color: #52c41a; font-weight: 600">
+            +{{ record.reward_coins }}
+          </span>
+        </template>
+        <template v-else-if="column.dataIndex === 'user_no'">
+          {{ record.user_no ?? '—' }}
+        </template>
+      </template>
+    </Table>
   </Page>
 </template>

@@ -23,7 +23,7 @@ const query = reactive({
 
 const columns = [
   { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
-  { title: '用户ID', dataIndex: 'userId', key: 'userId', width: 100 },
+  { title: '编号', dataIndex: 'userNo', key: 'userNo', width: 100 },
   { title: '用户', dataIndex: 'userName', key: 'userName', width: 120 },
   { title: '商品类型', dataIndex: 'itemType', key: 'itemType', width: 100 },
   { title: '商品名', dataIndex: 'itemName', key: 'itemName' },

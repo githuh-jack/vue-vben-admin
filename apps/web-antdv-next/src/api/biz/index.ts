@@ -8,14 +8,21 @@ export namespace BizAdminApi {
     senderId?: number;
     receiverId?: number;
     senderName?: string;
+    senderNo?: number;
     receiverName?: string;
+    receiverNo?: number;
     title?: string;
     content?: string;
     status?: number;
+    isPublic?: number;
+    abnormal?: number;
     stampName?: string;
     envelopeName?: string;
     sendTime?: string;
     readTime?: string;
+    arrivalTime?: string;
+    returnTime?: string;
+    returnReason?: string;
     sys001?: string;
   }
 
@@ -37,12 +44,14 @@ export namespace BizAdminApi {
     id?: number;
     userId?: number;
     userName?: string;
+    userNo?: number;
     title?: string;
     content?: string;
     weather?: string;
     mood?: string;
     writeDate?: string;
     isPublic?: number;
+    abnormal?: number;
     sys001?: string;
   }
 
@@ -99,6 +108,7 @@ export namespace BizAdminApi {
     id?: number;
     userId?: number;
     userName?: string;
+    userNo?: number;
     changeAmount?: number;
     balanceAfter?: number;
     logType?: string;
@@ -112,6 +122,7 @@ export namespace BizAdminApi {
     id?: number;
     userId?: number;
     userName?: string;
+    userNo?: number;
     itemType?: string;
     itemId?: number;
     itemName?: string;
@@ -119,6 +130,62 @@ export namespace BizAdminApi {
     unitPrice?: number;
     totalPrice?: number;
     status?: number;
+    sys001?: string;
+  }
+
+  export interface Announcement {
+    [key: string]: any;
+    id?: number;
+    title?: string;
+    content?: string;
+    /** 0下架 1发布 */
+    status?: number;
+    startTime?: string;
+    endTime?: string;
+    sys001?: string;
+  }
+
+  export interface BizUser {
+    [key: string]: any;
+    id?: number;
+    username?: string;
+    nickname?: string;
+    realName?: string;
+    email?: string;
+    phone?: string;
+    userNo?: number;
+    coins?: number;
+    creditScore?: number;
+    /** 1正常 0禁用 */
+    status?: number;
+    sys001?: string;
+  }
+
+  export interface RedeemCode {
+    [key: string]: any;
+    id?: number;
+    code?: string;
+    coinAmount?: number;
+    maxCount?: number;
+    usedCount?: number;
+    /** 赠送邮票ID(空/0=仅铜钱) */
+    stampId?: number;
+    /** 0停用 1启用 */
+    status?: number;
+    sys001?: string;
+  }
+
+  export interface RedeemLog {
+    [key: string]: any;
+    id?: number;
+    codeId?: number;
+    code?: string;
+    userId?: number;
+    userName?: string;
+    userNo?: number;
+    coinAmount?: number;
+    stampId?: number;
+    stampName?: string;
     sys001?: string;
   }
 }
@@ -129,8 +196,23 @@ export function getLetterAdminList(params: {
   limit: number;
   senderId?: number;
   receiverId?: number;
+  keyword?: string;
 }) {
   return requestClient.get('/biz/letter/admin/list', { params });
+}
+
+/** 标记/取消异常信件(异常不上广场) */
+export function markLetterAbnormal(id: number, abnormal: number) {
+  return requestClient.post(`/biz/letter/admin/markAbnormal/${id}`, null, {
+    params: { abnormal },
+  });
+}
+
+/** 检查不合格退回信件(信件按邮票送达时长退回寄件人) */
+export function returnLetter(id: number, reason: string) {
+  return requestClient.post(`/biz/letter/admin/return/${id}`, null, {
+    params: { reason },
+  });
 }
 
 // ===== 好友 =====
@@ -146,6 +228,85 @@ export function getDiaryAdminList(params: {
   keyWord?: string;
 }) {
   return requestClient.get('/biz/diary/admin/list', { params });
+}
+
+/** 标记/取消异常日记(异常不上广场) */
+export function markDiaryAbnormal(id: number, abnormal: number) {
+  return requestClient.post(`/biz/diary/admin/markAbnormal/${id}`, null, {
+    params: { abnormal },
+  });
+}
+
+// ===== 公告 =====
+export function getAnnouncementAdminList() {
+  return requestClient.get('/biz/announcement/admin/list');
+}
+
+export function createAnnouncement(data: BizAdminApi.Announcement) {
+  return requestClient.post('/biz/announcement/admin/add', data);
+}
+
+export function updateAnnouncement(data: BizAdminApi.Announcement) {
+  return requestClient.post('/biz/announcement/admin/edit', data);
+}
+
+export function deleteAnnouncement(id: number) {
+  return requestClient.post(`/biz/announcement/admin/remove/${id}`);
+}
+
+// ===== 头像审核 =====
+export function getAvatarReviewList(status?: number) {
+  return requestClient.get('/biz/profile/admin/reviews', { params: { status } });
+}
+
+/** 审核头像 pass=true 通过 / false 拒绝 */
+export function reviewAvatar(data: {
+  id: number;
+  pass: boolean;
+  remark?: string;
+}) {
+  return requestClient.post('/biz/profile/admin/review', data);
+}
+
+// ===== 系统邮件 =====
+export function getSysMailAdminList() {
+  return requestClient.get('/biz/mail/admin/list');
+}
+
+export function sendSysMail(data: {
+  title: string;
+  content: string;
+  /** 到达时间(不填立即送达) */
+  arrivalTime?: string;
+}) {
+  return requestClient.post('/biz/mail/admin/send', data);
+}
+
+/** 单封系统邮件的送达/领取记录 */
+export function getSysMailRecords(id: number) {
+  return requestClient.get(`/biz/mail/admin/records/${id}`);
+}
+
+// ===== 用户管理 =====
+export function getBizUserList(params: {
+  page: number;
+  limit: number;
+  keyword?: string;
+  status?: number;
+}) {
+  return requestClient.get('/biz/user/admin/list', { params });
+}
+
+export function freezeBizUser(id: number) {
+  return requestClient.post(`/biz/user/admin/freeze/${id}`);
+}
+
+export function unfreezeBizUser(id: number) {
+  return requestClient.post(`/biz/user/admin/unfreeze/${id}`);
+}
+
+export function removeBizUser(id: number) {
+  return requestClient.post(`/biz/user/admin/remove/${id}`);
 }
 
 // ===== 感想 =====
@@ -171,6 +332,16 @@ export function getNoteAdminList(params: {
 // ===== 邮票 =====
 export function getStampAdminList() {
   return requestClient.get('/biz/stamp/admin/list');
+}
+
+/** 邮票列表(实例明细：什么邮票、谁买的、是否使用、所用信件) */
+export function getStampAdminItems(params: {
+  page: number;
+  limit: number;
+  keyword?: string;
+  status?: number;
+}) {
+  return requestClient.get('/biz/stamp/admin/items', { params });
 }
 
 export function createStamp(data: BizAdminApi.Stamp) {
@@ -228,4 +399,30 @@ export function adjustUserCoin(data: {
   remark?: string;
 }) {
   return requestClient.post('/biz/coin/admin/adjust', data);
+}
+
+// ===== 兑换码 =====
+export function getRedeemCodeList() {
+  return requestClient.get('/biz/redeem/admin/list');
+}
+
+export function createRedeemCode(data: BizAdminApi.RedeemCode) {
+  return requestClient.post('/biz/redeem/admin/add', data);
+}
+
+export function updateRedeemCode(data: BizAdminApi.RedeemCode) {
+  return requestClient.post('/biz/redeem/admin/edit', data);
+}
+
+export function deleteRedeemCode(id: number) {
+  return requestClient.post(`/biz/redeem/admin/remove/${id}`);
+}
+
+export function getRedeemLogList(params: {
+  page: number;
+  limit: number;
+  userId?: number;
+  code?: string;
+}) {
+  return requestClient.get('/biz/redeem/admin/logs', { params });
 }

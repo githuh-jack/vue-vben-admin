@@ -11,6 +11,7 @@ import {
   InputNumber,
   message,
   Modal,
+  Select,
   Table,
   Tag,
 } from 'antdv-next';
@@ -58,7 +59,7 @@ const adjustForm = reactive({
 
 const logColumns = [
   { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
-  { title: '用户ID', dataIndex: 'userId', key: 'userId', width: 100 },
+  { title: '编号', dataIndex: 'userNo', key: 'userNo', width: 100 },
   { title: '用户', dataIndex: 'userName', key: 'userName', width: 120 },
   { title: '变动', dataIndex: 'changeAmount', key: 'changeAmount', width: 100 },
   { title: '变动后余额', dataIndex: 'balanceAfter', key: 'balanceAfter', width: 110 },
@@ -67,9 +68,27 @@ const logColumns = [
   { title: '时间', dataIndex: 'sys001', key: 'sys001', width: 170 },
 ];
 
+/** 流水类型中文映射 */
+const coinTypeTextMap: Record<string, string> = {
+  recharge: '充值',
+  shop: '商店购买',
+  send_letter: '寄信',
+  admin_adjust: '管理员调整',
+  mail: '系统邮件',
+  redeem: '兑换码',
+  reward: '签到奖励',
+  register: '注册奖励',
+};
+const coinTypeText = (t?: string) =>
+  (t && coinTypeTextMap[t]) || t || '—';
+const logTypeOptions = Object.entries(coinTypeTextMap).map(([value, label]) => ({
+  label,
+  value,
+}));
+
 const orderColumns = [
   { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
-  { title: '用户ID', dataIndex: 'userId', key: 'userId', width: 100 },
+  { title: '编号', dataIndex: 'userNo', key: 'userNo', width: 100 },
   { title: '用户', dataIndex: 'userName', key: 'userName', width: 120 },
   { title: '商品类型', dataIndex: 'itemType', key: 'itemType', width: 100 },
   { title: '商品名', dataIndex: 'itemName', key: 'itemName' },
@@ -192,12 +211,12 @@ onMounted(loadLogs);
             type="number"
             @press-enter="searchLogs"
           />
-          <Input
+          <Select
             v-model:value="logQuery.logType"
+            :options="logTypeOptions"
             allow-clear
-            placeholder="类型(如 shop/recharge)"
+            placeholder="全部类型"
             style="width: 200px"
-            @press-enter="searchLogs"
           />
           <Button type="primary" @click="searchLogs">查询</Button>
         </div>
@@ -228,6 +247,9 @@ onMounted(loadLogs);
                 {{ record.changeAmount >= 0 ? '+' : ''
                 }}{{ record.changeAmount }}
               </span>
+            </template>
+            <template v-else-if="column.dataIndex === 'logType'">
+              {{ coinTypeText(record.logType) }}
             </template>
           </template>
         </Table>

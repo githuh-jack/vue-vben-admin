@@ -15,7 +15,7 @@ export function getPaperBoatUserList(params: {
 export function getPaperBoatLetterList(params: {
   limit: number;
   page: number;
-  senderId?: number;
+  keyword?: string;
 }) {
   return requestClient.get('/system/paperBoat/letter/list', { params });
 }
@@ -24,17 +24,16 @@ export function getPaperBoatLetterList(params: {
 export function getPaperBoatCoinList(params: {
   limit: number;
   page: number;
-  userId?: number;
+  keyword?: string;
 }) {
   return requestClient.get('/system/paperBoat/coin/list', { params });
 }
 
-/** 分页查询奖励记录 */
+/** 分页查询奖励记录(来自铜钱流水中的奖励发放) */
 export function getPaperBoatRewardList(params: {
   limit: number;
   page: number;
-  rewardType?: string;
-  userId?: number;
+  keyword?: string;
 }) {
   return requestClient.get('/system/paperBoat/reward/list', { params });
 }
@@ -46,15 +45,6 @@ export function getPaperBoatInviteList(params: {
   userId?: number;
 }) {
   return requestClient.get('/system/paperBoat/invite/list', { params });
-}
-
-/** 分页查询文竹生长记录 */
-export function getPaperBoatBambooLogList(params: {
-  limit: number;
-  page: number;
-  userId?: number;
-}) {
-  return requestClient.get('/system/paperBoat/bambooLog/list', { params });
 }
 
 /** 分页查询应用配置 */

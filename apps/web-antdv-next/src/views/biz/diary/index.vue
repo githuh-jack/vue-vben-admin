@@ -6,7 +6,7 @@ import { Page } from '@vben/common-ui';
 import { Button, Input, message, Modal, Table, Tag } from 'antdv-next';
 
 import type { BizAdminApi } from '#/api/biz';
-import { getDiaryAdminList } from '#/api/biz';
+import { getDiaryAdminList, markDiaryAbnormal } from '#/api/biz';
 
 defineOptions({ name: 'BizDiary' });
 
@@ -19,20 +19,19 @@ const detailData = shallowRef<BizAdminApi.Diary>({});
 const query = reactive({
   page: 1,
   limit: 10,
-  userId: undefined as number | undefined,
   keyWord: '',
 });
 
 const columns = [
-  { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
-  { title: '作者', dataIndex: 'userName', key: 'userName', width: 120 },
-  { title: '标题', dataIndex: 'title', key: 'title', ellipsis: true },
+  { title: '作者', dataIndex: 'userName', key: 'userName', width: 160 },
   { title: '天气', dataIndex: 'weather', key: 'weather', width: 80 },
   { title: '心情', dataIndex: 'mood', key: 'mood', width: 80 },
   { title: '日期', dataIndex: 'writeDate', key: 'writeDate', width: 120 },
+  { title: '内容', dataIndex: 'content', key: 'content', ellipsis: true },
   { title: '可见性', dataIndex: 'isPublic', key: 'isPublic', width: 90 },
+  { title: '异常', dataIndex: 'abnormal', key: 'abnormal', width: 90 },
   { title: '创建时间', dataIndex: 'sys001', key: 'sys001', width: 170 },
-  { title: '操作', key: 'action', width: 100, fixed: 'right' as const },
+  { title: '操作', key: 'action', width: 170, fixed: 'right' as const },
 ];
 
 async function loadData() {
@@ -54,7 +53,6 @@ function handleSearch() {
 }
 
 function handleReset() {
-  query.userId = undefined;
   query.keyWord = '';
   handleSearch();
 }
@@ -70,6 +68,17 @@ function viewDetail(record: BizAdminApi.Diary) {
   detailVisible.value = true;
 }
 
+async function toggleAbnormal(record: BizAdminApi.Diary) {
+  const target = record.abnormal === 1 ? 0 : 1;
+  try {
+    await markDiaryAbnormal(record.id as number, target);
+    message.success(target === 1 ? '已标记异常' : '已取消异常');
+    await loadData();
+  } catch {
+    message.error('操作失败');
+  }
+}
+
 onMounted(loadData);
 </script>
 
@@ -77,18 +86,10 @@ onMounted(loadData);
   <Page>
     <div class="mb-4 flex flex-wrap items-center gap-2">
       <Input
-        v-model:value="query.userId"
-        allow-clear
-        placeholder="用户ID"
-        style="width: 140px"
-        type="number"
-        @press-enter="handleSearch"
-      />
-      <Input
         v-model:value="query.keyWord"
         allow-clear
-        placeholder="标题关键字"
-        style="width: 180px"
+        placeholder="关键字(标题/内容)"
+        style="width: 220px"
         @press-enter="handleSearch"
       />
       <Button type="primary" @click="handleSearch">查询</Button>
@@ -112,14 +113,30 @@ onMounted(loadData);
       @change="handleTableChange"
     >
       <template #bodyCell="{ column, record }">
-        <template v-if="column.dataIndex === 'isPublic'">
+        <template v-if="column.key === 'userName'">
+          {{ record.userName }} · {{ record.userNo }}
+        </template>
+        <template v-else-if="column.dataIndex === 'isPublic'">
           <Tag :color="record.isPublic === 1 ? 'green' : 'default'">
             {{ record.isPublic === 1 ? '公开' : '私密' }}
+          </Tag>
+        </template>
+        <template v-else-if="column.dataIndex === 'abnormal'">
+          <Tag :color="record.abnormal === 1 ? 'red' : 'default'">
+            {{ record.abnormal === 1 ? '异常' : '正常' }}
           </Tag>
         </template>
         <template v-else-if="column.key === 'action'">
           <Button type="link" size="small" @click="viewDetail(record)">
             查看
+          </Button>
+          <Button
+            :type="record.abnormal === 1 ? 'link' : 'link'"
+            :danger="record.abnormal !== 1"
+            size="small"
+            @click="toggleAbnormal(record)"
+          >
+            {{ record.abnormal === 1 ? '取消异常' : '标记异常' }}
           </Button>
         </template>
       </template>
@@ -132,8 +149,19 @@ onMounted(loadData);
       :footer="null"
     >
       <div class="space-y-2">
-        <p><b>标题：</b>{{ detailData.title }}</p>
-        <p><b>作者：</b>{{ detailData.userName }} (ID: {{ detailData.userId }})</p>
+        <p>
+          <b>作者：</b>{{ detailData.userName }} · {{ detailData.userNo }}
+        </p>
+        <p>
+          <b>可见性：</b>
+          <Tag :color="detailData.isPublic === 1 ? 'green' : 'default'">
+            {{ detailData.isPublic === 1 ? '公开' : '私密' }}
+          </Tag>
+          <b class="ml-2">异常：</b>
+          <Tag :color="detailData.abnormal === 1 ? 'red' : 'default'">
+            {{ detailData.abnormal === 1 ? '异常' : '正常' }}
+          </Tag>
+        </p>
         <p><b>日期：</b>{{ detailData.writeDate }}</p>
         <p><b>天气：</b>{{ detailData.weather || '—' }}</p>
         <p><b>心情：</b>{{ detailData.mood || '—' }}</p>

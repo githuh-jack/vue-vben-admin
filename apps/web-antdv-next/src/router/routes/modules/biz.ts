@@ -11,6 +11,15 @@ const routes: RouteRecordRaw[] = [
     path: '/biz',
     children: [
       {
+        name: 'BizUser',
+        path: '/biz/user',
+        component: () => import('#/views/biz/user/index.vue'),
+        meta: {
+          icon: 'lucide:id-card',
+          title: '用户管理',
+        },
+      },
+      {
         name: 'BizLetter',
         path: '/biz/letter',
         component: () => import('#/views/biz/letter/index.vue'),
@@ -56,21 +65,48 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
-        name: 'BizStamp',
-        path: '/biz/stamp',
-        component: () => import('#/views/biz/stamp/index.vue'),
+        name: 'BizAvatarReview',
+        path: '/biz/avatar',
+        component: () => import('#/views/biz/avatar/index.vue'),
         meta: {
-          icon: 'lucide:stamp',
-          title: '邮票管理',
+          icon: 'lucide:image',
+          title: '头像审核',
         },
       },
       {
-        name: 'BizEnvelope',
-        path: '/biz/envelope',
-        component: () => import('#/views/biz/envelope/index.vue'),
+        name: 'BizAnnouncement',
+        path: '/biz/announcement',
+        component: () => import('#/views/biz/announcement/index.vue'),
         meta: {
-          icon: 'lucide:mail',
-          title: '信封管理',
+          icon: 'lucide:megaphone',
+          title: '公告配置',
+        },
+      },
+      {
+        name: 'BizSysMail',
+        path: '/biz/sysmail',
+        component: () => import('#/views/biz/sysmail/index.vue'),
+        meta: {
+          icon: 'lucide:mail-plus',
+          title: '系统邮件',
+        },
+      },
+      {
+        name: 'BizShop',
+        path: '/biz/shop',
+        component: () => import('#/views/biz/shop/index.vue'),
+        meta: {
+          icon: 'lucide:store',
+          title: '邮票商城',
+        },
+      },
+      {
+        name: 'BizStampItems',
+        path: '/biz/stamp_items',
+        component: () => import('#/views/biz/stamp_items/index.vue'),
+        meta: {
+          icon: 'lucide:list',
+          title: '邮票列表',
         },
       },
       {
@@ -89,6 +125,15 @@ const routes: RouteRecordRaw[] = [
         meta: {
           icon: 'lucide:shopping-cart',
           title: '订单管理',
+        },
+      },
+      {
+        name: 'BizRedeem',
+        path: '/biz/redeem',
+        component: () => import('#/views/biz/redeem/index.vue'),
+        meta: {
+          icon: 'lucide:ticket',
+          title: '兑换码',
         },
       },
     ],

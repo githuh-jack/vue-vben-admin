@@ -3,7 +3,7 @@ import { onMounted, reactive, ref, shallowRef } from 'vue';
 
 import { Page } from '@vben/common-ui';
 
-import { Button, InputNumber, message, Table } from 'antdv-next';
+import { Button, Input, message, Table } from 'antdv-next';
 
 import { getPaperBoatCoinList } from '#/api/system/paperBoat';
 
@@ -15,19 +15,26 @@ const total = ref(0);
 const query = reactive({
   page: 1,
   limit: 10,
-  userId: undefined as number | undefined,
+  keyword: '',
 });
 
 const columns = [
   { title: 'ID', dataIndex: 'id', width: 70 },
-  { title: '用户ID', dataIndex: 'user_id', width: 90 },
-  { title: '变动类型', dataIndex: 'change_type', width: 140 },
+  { title: '编号', dataIndex: 'user_no', width: 100 },
+  { title: '用户', dataIndex: 'user_name', width: 120 },
+  { title: '变动类型', dataIndex: 'log_type', width: 120 },
   { title: '变动数量', dataIndex: 'change_amount', width: 100 },
-  { title: '变动后余额', dataIndex: 'balance', width: 110 },
-  { title: '关联业务ID', dataIndex: 'related_id', width: 110 },
+  { title: '变动后余额', dataIndex: 'balance_after', width: 110 },
   { title: '备注', dataIndex: 'remark', ellipsis: true },
   { title: '创建时间', dataIndex: 'sys001', width: 170 },
 ];
+
+const logTypeMap: Record<string, string> = {
+  register: '注册奖励',
+  reward: '奖励',
+  shop: '商店购买',
+  mail: '系统邮件',
+};
 
 async function loadData() {
   loading.value = true;
@@ -60,10 +67,12 @@ onMounted(loadData);
 <template>
   <Page>
     <div class="mb-4 flex flex-wrap items-center gap-2">
-      <InputNumber
-        v-model:value="query.userId"
-        placeholder="用户ID"
-        style="width: 140px"
+      <Input
+        v-model:value="query.keyword"
+        allow-clear
+        placeholder="笔名 / 编号"
+        style="width: 200px"
+        @press-enter="handleSearch"
       />
       <Button type="primary" @click="handleSearch">查询</Button>
     </div>
@@ -82,6 +91,25 @@ onMounted(loadData);
       :scroll="{ x: 1000 }"
       size="middle"
       @change="handleTableChange"
-    />
+    >
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.dataIndex === 'log_type'">
+          {{ logTypeMap[record.log_type] || record.log_type }}
+        </template>
+        <template v-else-if="column.dataIndex === 'change_amount'">
+          <span
+            :style="{
+              color: record.change_amount >= 0 ? '#52c41a' : '#f5222d',
+              fontWeight: 600,
+            }"
+          >
+            {{ record.change_amount >= 0 ? '+' : '' }}{{ record.change_amount }}
+          </span>
+        </template>
+        <template v-else-if="column.dataIndex === 'user_no'">
+          {{ record.user_no ?? '—' }}
+        </template>
+      </template>
+    </Table>
   </Page>
 </template>
