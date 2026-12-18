@@ -56,15 +56,6 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
-        name: 'BizNote',
-        path: '/biz/note',
-        component: () => import('#/views/biz/note/index.vue'),
-        meta: {
-          icon: 'lucide:file-text',
-          title: '笔记管理',
-        },
-      },
-      {
         name: 'BizAvatarReview',
         path: '/biz/avatar',
         component: () => import('#/views/biz/avatar/index.vue'),
@@ -134,6 +125,24 @@ const routes: RouteRecordRaw[] = [
         meta: {
           icon: 'lucide:ticket',
           title: '兑换码',
+        },
+      },
+      {
+        name: 'BizFeedback',
+        path: '/biz/feedback',
+        component: () => import('#/views/biz/feedback/index.vue'),
+        meta: {
+          icon: 'lucide:message-square',
+          title: '问题反馈',
+        },
+      },
+      {
+        name: 'BizMedal',
+        path: '/biz/medal',
+        component: () => import('#/views/biz/medal/index.vue'),
+        meta: {
+          icon: 'lucide:medal',
+          title: '勋章管理',
         },
       },
     ],
