@@ -119,6 +119,53 @@ const routes: RouteRecordRaw[] = [
         },
       },
       {
+        name: 'BizGold',
+        path: '/biz/gold',
+        redirect: '/biz/gold/overview',
+        meta: {
+          icon: 'lucide:trending-up',
+          title: '黄金投资',
+        },
+        children: [
+          {
+            name: 'BizGoldOverview',
+            path: '/biz/gold/overview',
+            component: () => import('#/views/biz/gold/overview.vue'),
+            meta: {
+              icon: 'lucide:layout-dashboard',
+              title: '投资面板',
+            },
+          },
+          {
+            name: 'BizGoldTrades',
+            path: '/biz/gold/trades',
+            component: () => import('#/views/biz/gold/trades.vue'),
+            meta: {
+              icon: 'lucide:receipt-text',
+              title: '买入流水',
+            },
+          },
+          {
+            name: 'BizGoldPrices',
+            path: '/biz/gold/prices',
+            component: () => import('#/views/biz/gold/prices.vue'),
+            meta: {
+              icon: 'lucide:chart-line',
+              title: '行情数据',
+            },
+          },
+          {
+            name: 'BizGoldSetting',
+            path: '/biz/gold/setting',
+            component: () => import('#/views/biz/gold/setting.vue'),
+            meta: {
+              icon: 'lucide:settings-2',
+              title: '参数设置',
+            },
+          },
+        ],
+      },
+      {
         name: 'BizOrder',
         path: '/biz/order',
         component: () => import('#/views/biz/order/index.vue'),

@@ -47,6 +47,13 @@ const orderQuery = reactive({
   itemType: '',
   status: undefined as number | undefined,
 });
+const orderTotal = ref(0);
+
+const orderStatusOptions = [
+  { label: '待处理', value: 0 },
+  { label: '已完成', value: 1 },
+  { label: '已退款', value: 2 },
+];
 
 // 调整弹窗
 const adjustVisible = ref(false);
@@ -122,11 +129,23 @@ async function loadOrders() {
   try {
     const res: any = await getCoinAdminOrders({ ...orderQuery });
     orderList.value = res?.list ?? res?.items ?? res ?? [];
+    orderTotal.value = res?.total ?? orderList.value.length;
   } catch {
     message.error('加载订单失败');
   } finally {
     loading.value = false;
   }
+}
+
+function searchOrders() {
+  orderQuery.page = 1;
+  loadOrders();
+}
+
+function handleOrderTableChange(pagination: any) {
+  orderQuery.page = pagination.current;
+  orderQuery.limit = pagination.pageSize;
+  loadOrders();
 }
 
 function handleTabChange(key: string) {
@@ -270,16 +289,30 @@ onMounted(loadLogs);
             placeholder="商品类型(stamp/envelope)"
             style="width: 220px"
           />
-          <Button type="primary" @click="loadOrders">查询</Button>
+          <Select
+            v-model:value="orderQuery.status"
+            :options="orderStatusOptions"
+            allow-clear
+            placeholder="全部状态"
+            style="width: 140px"
+          />
+          <Button type="primary" @click="searchOrders">查询</Button>
         </div>
         <Table
           :columns="orderColumns"
           :data-source="orderList"
           :loading="loading"
-          :pagination="false"
+          :pagination="{
+            current: orderQuery.page,
+            pageSize: orderQuery.limit,
+            total: orderTotal,
+            showSizeChanger: true,
+            showTotal: (t: number) => `共 ${t} 条`,
+          }"
           :row-key="(record: any) => record.id"
           :scroll="{ x: 1100 }"
           size="middle"
+          @change="handleOrderTableChange"
         >
           <template #bodyCell="{ column, record }">
             <template v-if="column.dataIndex === 'itemType'">

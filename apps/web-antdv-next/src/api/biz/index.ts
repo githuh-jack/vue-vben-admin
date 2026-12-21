@@ -297,6 +297,11 @@ export function getBizUserList(params: {
   return requestClient.get('/biz/user/admin/list', { params });
 }
 
+/** 用户详情与基础统计 */
+export function getBizUserDetail(id: number) {
+  return requestClient.get<Record<string, any>>(`/biz/user/admin/${id}`);
+}
+
 export function freezeBizUser(id: number) {
   return requestClient.post(`/biz/user/admin/freeze/${id}`);
 }
@@ -393,6 +398,18 @@ export function getCoinAdminOrders(params: {
   return requestClient.get('/biz/coin/admin/orders', { params });
 }
 
+/** 订单详情 */
+export function getCoinAdminOrderDetail(id: number) {
+  return requestClient.get<BizAdminApi.Order>(`/biz/coin/admin/orders/${id}`);
+}
+
+/** 订单退款(返还铜钱并回收未使用的邮票/信封) */
+export function refundCoinOrder(id: number, remark?: string) {
+  return requestClient.post(`/biz/coin/admin/orders/${id}/refund`, null, {
+    params: { remark },
+  });
+}
+
 export function adjustUserCoin(data: {
   userId: number;
   delta: number;
@@ -425,4 +442,283 @@ export function getRedeemLogList(params: {
   code?: string;
 }) {
   return requestClient.get('/biz/redeem/admin/logs', { params });
+}
+
+// ===== 图片上传 =====
+/** 上传图片(邮票/信纸等)，返回 { fileName, url } */
+export function uploadBizImage(file: File) {
+  return requestClient.upload<{ fileName: string; url: string }>(
+    '/biz/upload/image',
+    { file },
+  );
+}
+
+// ===== 问题反馈 =====
+export function getFeedbackAdminList(params: {
+  keyword?: string;
+  limit: number;
+  page: number;
+  status?: number;
+}) {
+  return requestClient.get('/biz/feedback/admin/list', { params });
+}
+
+/** 处理反馈：回复内容 + 可选赠送铜钱(随系统邮件发放) */
+export function handleFeedback(
+  id: number,
+  data: { coinAmount?: number; reply?: string },
+) {
+  return requestClient.post(`/biz/feedback/admin/handle/${id}`, data);
+}
+
+// ===== 举报处理 =====
+export function getReportAdminList(params: {
+  keyword?: string;
+  limit: number;
+  page: number;
+  status?: number;
+}) {
+  return requestClient.get('/biz/report/admin/list', { params });
+}
+
+export interface ReportHandlePayload {
+  replyToReporter?: string;
+  replyToReported?: string;
+  rewardCoins?: number;
+  rewardStampId?: number;
+  rewardCredit?: number;
+  rewardMedalId?: number;
+  confineDays?: number;
+  deductCredit?: number;
+  handleRemark?: string;
+}
+
+/** 处理举报：分别回复双方 + 奖励举报人 + 处罚被举报人 */
+export function handleReport(id: number, data: ReportHandlePayload) {
+  return requestClient.post(`/biz/report/admin/handle/${id}`, data);
+}
+
+// ===== 勋章管理 =====
+export function getMedalAdminList() {
+  return requestClient.get('/biz/medal/admin/list');
+}
+
+export function saveMedal(data: {
+  description?: string;
+  icon?: string;
+  id?: number;
+  name: string;
+  status?: number;
+}) {
+  return requestClient.post('/biz/medal/admin/save', data);
+}
+
+// ===== 黄金投资（Au99.99 定投回放） =====
+export namespace BizAdminApi {
+  export interface GoldLatest {
+    [key: string]: any;
+    price?: number;
+    quoteTime?: string;
+    stale?: boolean;
+  }
+
+  export interface GoldSetting {
+    [key: string]: any;
+    userId?: number;
+    /** GRAM=按克数买, UNIT=按份数买 */
+    buyMode?: string;
+    unitAmount?: number;
+    gramAmount?: number;
+    dailyAmount?: number;
+    startDate?: string;
+    initialCapital?: number;
+    feeRate?: number;
+    expectedAnnualRate?: number;
+    horizonDays?: number;
+    autoDeposit?: boolean;
+  }
+
+  export interface GoldFlow {
+    [key: string]: any;
+    id?: number;
+    flowDate?: string;
+    amount?: number;
+    memo?: string;
+  }
+
+  export interface GoldTrade {
+    [key: string]: any;
+    id?: number;
+    tradeDate?: string;
+    buyMode?: string;
+    /** FUND=基金, BANK=银行 */
+    channel?: string;
+    price?: number;
+    grams?: number;
+    amount?: number;
+    units?: number;
+    fee?: number;
+    note?: string;
+    source?: string;
+    /** BUY/SELL */
+    tradeType?: string;
+  }
+
+  export interface GoldTradePayload {
+    tradeDate: string;
+    channel: 'BANK' | 'FUND';
+    mode: 'AMOUNT' | 'GRAM';
+    amount?: number;
+    grams?: number;
+    fee?: number;
+    note?: string;
+  }
+
+  export interface GoldModeStat {
+    [key: string]: any;
+    buyMode?: string;
+    label?: string;
+    bought?: boolean;
+    grams?: number;
+    amount?: number;
+    units?: number;
+    gramAvgPrice?: number;
+    unitAvgPrice?: number;
+  }
+
+  export interface GoldSummary {
+    [key: string]: any;
+    /** 定投预期 */
+    expectedInvested?: number;
+    expectedValue?: number;
+    expectedProfit?: number;
+    expectedReturn?: number;
+    expectedGrams?: number;
+    expectedAvgCost?: number;
+    expectedCash?: number;
+    /** 已投天数 */
+    investDays?: number;
+    projectedPrice?: number;
+    horizonDays?: number;
+    expectedAnnualRate?: number;
+    /** 实际买入 */
+    actualInvested?: number;
+    actualValue?: number;
+    actualProfit?: number;
+    actualReturn?: number;
+    actualGrams?: number;
+    actualAvgCost?: number;
+    actualBought?: number;
+    actualSold?: number;
+    buyMode?: string;
+  }
+
+  export interface GoldPrice {
+    [key: string]: any;
+    tradeDate?: string;
+    openPrice?: number;
+    highPrice?: number;
+    lowPrice?: number;
+    closePrice?: number;
+    source?: string;
+  }
+
+  export interface GoldToday {
+    [key: string]: any;
+    date?: string;
+    price?: number;
+    activeMode?: string;
+    modes?: GoldModeStat[];
+  }
+
+  export interface GoldTrend {
+    [key: string]: any;
+    dates?: string[];
+    closes?: number[];
+    /** 每日收益（按定投快照的累计收益差额计算） */
+    profits?: number[];
+    buys?: Array<{
+      amount?: number;
+      date?: string;
+      grams?: number;
+      price?: number;
+    }>;
+  }
+
+  export interface GoldOverview {
+    [key: string]: any;
+    latest?: GoldLatest;
+    setting?: GoldSetting;
+    summary?: GoldSummary;
+    today?: GoldToday;
+    trend?: GoldTrend;
+    flows?: GoldFlow[];
+    trades?: GoldTrade[];
+  }
+
+  export interface GoldSyncResult {
+    [key: string]: any;
+    fetched?: number;
+    inserted?: number;
+    updated?: number;
+    replay?: {
+      days?: number;
+      trades?: number;
+    };
+  }
+}
+
+export function getGoldOverview() {
+  return requestClient.get('/biz/gold/overview');
+}
+
+export function saveGoldSetting(data: BizAdminApi.GoldSetting) {
+  return requestClient.post('/biz/gold/setting', data);
+}
+
+export function getGoldPrices(params?: {
+  endDate?: string;
+  startDate?: string;
+}) {
+  return requestClient.get('/biz/gold/prices', { params });
+}
+
+export function getGoldLatest() {
+  return requestClient.get('/biz/gold/latest');
+}
+
+export function syncGoldPrices() {
+  return requestClient.post('/biz/gold/sync');
+}
+
+export function replayGold() {
+  return requestClient.post('/biz/gold/replay');
+}
+
+export function getGoldTrades() {
+  return requestClient.get('/biz/gold/trades');
+}
+
+export function addGoldTrade(data: BizAdminApi.GoldTradePayload) {
+  return requestClient.post('/biz/gold/trades', data);
+}
+
+export function updateGoldTrade(id: number, data: BizAdminApi.GoldTradePayload) {
+  return requestClient.put(`/biz/gold/trades/${id}`, data);
+}
+
+export function deleteGoldTrade(id: number) {
+  return requestClient.delete(`/biz/gold/trades/${id}`);
+}
+
+/** 卖出黄金 */
+export function sellGold(data: {
+  tradeDate: string;
+  channel: 'BANK' | 'FUND';
+  grams: number;
+  price?: number;
+  fee?: number;
+  note?: string;
+}) {
+  return requestClient.post('/biz/gold/sell', data);
 }

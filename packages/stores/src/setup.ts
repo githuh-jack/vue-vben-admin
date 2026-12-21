@@ -43,9 +43,19 @@ export async function initStores(app: App, options: InitStoreOptions) {
   const { createPersistedState } = await import('pinia-plugin-persistedstate');
   pinia = createPinia();
   const { namespace } = options;
+  const encryptionSecret = import.meta.env.VITE_APP_STORE_SECURE_KEY;
+  if (
+    import.meta.env.PROD &&
+    (!encryptionSecret ||
+      encryptionSecret === 'please-replace-me-with-your-own-key')
+  ) {
+    throw new Error(
+      '生产构建必须配置 VITE_APP_STORE_SECURE_KEY，禁止使用空值或默认占位符',
+    );
+  }
   const ls = new SecureLSConstructor({
     encodingType: 'aes',
-    encryptionSecret: import.meta.env.VITE_APP_STORE_SECURE_KEY,
+    encryptionSecret,
     isCompression: true,
     metaKey: `${namespace}-secure-meta`,
   });

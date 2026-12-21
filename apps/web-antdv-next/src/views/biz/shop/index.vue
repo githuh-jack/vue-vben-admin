@@ -7,6 +7,7 @@ import {
   Button,
   Form,
   FormItem,
+  Image as AImage,
   Input,
   InputNumber,
   message,
@@ -17,6 +18,7 @@ import {
   Table,
   Tabs,
   Tag,
+  Upload,
 } from 'antdv-next';
 
 import type { BizAdminApi } from '#/api/biz';
@@ -29,6 +31,7 @@ import {
   getStampAdminList,
   updateEnvelope,
   updateStamp,
+  uploadBizImage,
 } from '#/api/biz';
 
 defineOptions({ name: 'BizShop' });
@@ -40,6 +43,12 @@ const stampModalVisible = ref(false);
 const stampModalTitle = ref('新增邮票');
 const stampSubmitting = ref(false);
 const stampIsEdit = ref(false);
+const stampUploading = ref(false);
+const shopTab = ref('stamp');
+const shopTabItems = [
+  { key: 'stamp', label: '邮票' },
+  { key: 'envelope', label: '信纸' },
+];
 
 const stampForm = reactive<BizAdminApi.Stamp>({
   id: undefined,
@@ -56,6 +65,7 @@ const stampForm = reactive<BizAdminApi.Stamp>({
 
 const stampColumns = [
   { title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
+  { title: '图片', dataIndex: 'imageUrl', key: 'imageUrl', width: 80 },
   { title: '名称', dataIndex: 'name', key: 'name' },
   { title: '类型', dataIndex: 'stampType', key: 'stampType', width: 100 },
   { title: '套系', dataIndex: 'series', key: 'series', width: 120 },
@@ -118,6 +128,28 @@ function handleStampEdit(record: BizAdminApi.Stamp) {
   stampIsEdit.value = true;
   stampModalTitle.value = '编辑邮票';
   stampModalVisible.value = true;
+}
+
+async function handleStampUpload(file: any) {
+  if (!file?.type?.startsWith('image/')) {
+    message.error('请选择图片文件');
+    return false;
+  }
+  if (file.size / 1024 / 1024 > 5) {
+    message.error('图片大小不能超过5MB');
+    return false;
+  }
+  stampUploading.value = true;
+  try {
+    const res: any = await uploadBizImage(file);
+    stampForm.imageUrl = res?.url || res?.fileName || '';
+    message.success('图片上传成功');
+  } catch {
+    message.error('图片上传失败');
+  } finally {
+    stampUploading.value = false;
+  }
+  return false;
 }
 
 async function handleStampSubmit() {
@@ -272,8 +304,9 @@ onMounted(() => {
 
 <template>
   <Page>
-    <Tabs default-active-key="stamp">
-      <Tabs.TabPane key="stamp" tab="邮票">
+    <Tabs v-model:active-key="shopTab" :items="shopTabItems" />
+
+    <div v-show="shopTab === 'stamp'">
         <div class="mb-4 flex items-center gap-2">
           <Button type="primary" @click="handleStampAdd">新增邮票</Button>
           <Button @click="loadStamps">刷新</Button>
@@ -289,7 +322,17 @@ onMounted(() => {
           size="middle"
         >
           <template #bodyCell="{ column, record }">
-            <template v-if="column.dataIndex === 'series'">
+            <template v-if="column.dataIndex === 'imageUrl'">
+              <AImage
+                v-if="record.imageUrl"
+                :height="40"
+                :src="record.imageUrl"
+                :width="40"
+                class="rounded object-cover"
+              />
+              <span v-else class="text-gray-400">—</span>
+            </template>
+            <template v-else-if="column.dataIndex === 'series'">
               {{ record.series || '散票' }}
             </template>
             <template v-else-if="column.dataIndex === 'status'">
@@ -312,9 +355,9 @@ onMounted(() => {
             </template>
           </template>
         </Table>
-      </Tabs.TabPane>
+    </div>
 
-      <Tabs.TabPane key="envelope" tab="信纸">
+    <div v-show="shopTab === 'envelope'">
         <div class="mb-4 flex items-center gap-2">
           <Button type="primary" @click="handleEnvelopeAdd">新增信纸</Button>
           <Button @click="loadEnvelopes">刷新</Button>
@@ -354,8 +397,7 @@ onMounted(() => {
             </template>
           </template>
         </Table>
-      </Tabs.TabPane>
-    </Tabs>
+    </div>
 
     <Modal
       v-model:open="stampModalVisible"
@@ -398,8 +440,40 @@ onMounted(() => {
             style="width: 100%"
           />
         </FormItem>
-        <FormItem label="图片URL">
-          <Input v-model:value="stampForm.imageUrl" placeholder="图片链接" />
+        <FormItem label="图片">
+          <div class="flex items-start gap-3">
+            <div
+              class="flex h-24 w-24 items-center justify-center overflow-hidden rounded border border-dashed border-gray-300"
+            >
+              <AImage
+                v-if="stampForm.imageUrl"
+                :height="96"
+                :src="stampForm.imageUrl"
+                :width="96"
+                class="object-cover"
+              />
+              <span v-else class="text-xs text-gray-400">暂无图片</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <Upload
+                accept="image/*"
+                :before-upload="handleStampUpload"
+                :disabled="stampUploading"
+                :show-upload-list="false"
+              >
+                <Button :loading="stampUploading">上传图片</Button>
+              </Upload>
+              <Button
+                v-if="stampForm.imageUrl"
+                danger
+                size="small"
+                type="link"
+                @click="stampForm.imageUrl = ''"
+              >
+                移除图片
+              </Button>
+            </div>
+          </div>
         </FormItem>
         <FormItem label="描述">
           <Input

@@ -2,6 +2,37 @@ import { requestClient } from '#/api/request';
 
 /** 传信纸船应用管理接口(数据来自 biz_ 前缀表，字段为数据库列名) */
 
+/** 首页分析概览 */
+export interface PaperBoatDashboard {
+  [key: string]: any;
+  users: { total: number; today: number; week: number };
+  letters: {
+    total: number;
+    today: number;
+    sent: number;
+    read: number;
+    publicCount: number;
+    abnormal: number;
+  };
+  coins: {
+    income: number;
+    expense: number;
+    todayIncome: number;
+    todayExpense: number;
+  };
+  invites: { total: number; rewardCoins: number };
+  rewardCoins: number;
+  trend: { dates: string[]; users: number[]; letters: number[] };
+  coinTypes: Array<{ type: string; count: number; amount: number }>;
+  recentLetters: Array<Record<string, any>>;
+  activities: Array<{ content: string; time: string; type: string }>;
+}
+
+/** 首页分析数据 */
+export function getPaperBoatDashboard() {
+  return requestClient.get<PaperBoatDashboard>('/system/paperBoat/dashboard');
+}
+
 /** 分页查询应用用户 */
 export function getPaperBoatUserList(params: {
   limit: number;

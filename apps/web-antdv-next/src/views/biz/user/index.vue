@@ -3,11 +3,23 @@ import { onMounted, reactive, ref, shallowRef } from 'vue';
 
 import { Page } from '@vben/common-ui';
 
-import { Button, Input, message, Modal, Select, Table, Tag } from 'antdv-next';
+import {
+  Button,
+  Descriptions,
+  DescriptionsItem,
+  Drawer,
+  Input,
+  message,
+  Modal,
+  Select,
+  Table,
+  Tag,
+} from 'antdv-next';
 
 import type { BizAdminApi } from '#/api/biz';
 import {
   freezeBizUser,
+  getBizUserDetail,
   getBizUserList,
   removeBizUser,
   unfreezeBizUser,
@@ -66,6 +78,14 @@ function handleTableChange(pagination: any) {
   query.page = pagination.current;
   query.limit = pagination.pageSize;
   loadData();
+}
+
+const detailVisible = ref(false);
+const detail = ref<Record<string, any>>({});
+
+async function handleDetail(record: BizAdminApi.BizUser) {
+  detail.value = (await getBizUserDetail(record.id!)) || {};
+  detailVisible.value = true;
 }
 
 async function handleFreeze(record: BizAdminApi.BizUser) {
@@ -152,6 +172,9 @@ onMounted(loadData);
           {{ record.userNo ?? '—' }}
         </template>
         <template v-else-if="column.key === 'action'">
+          <Button size="small" type="link" @click="handleDetail(record)">
+            详情
+          </Button>
           <Button
             v-if="record.status === 1"
             danger
@@ -175,5 +198,69 @@ onMounted(loadData);
         </template>
       </template>
     </Table>
+
+    <Drawer v-model:open="detailVisible" title="用户详情" width="640">
+      <template v-if="detail.user">
+        <Descriptions bordered :column="2" size="small">
+          <DescriptionsItem label="用户编号">
+            {{ detail.user.userNo || '—' }}
+          </DescriptionsItem>
+          <DescriptionsItem label="笔名">
+            {{ detail.user.nickname || '—' }}
+          </DescriptionsItem>
+          <DescriptionsItem label="账号">
+            {{ detail.user.username || '—' }}
+          </DescriptionsItem>
+          <DescriptionsItem label="邮箱">
+            {{ detail.user.email || '—' }}
+          </DescriptionsItem>
+          <DescriptionsItem label="手机号">
+            {{ detail.user.phone || '—' }}
+          </DescriptionsItem>
+          <DescriptionsItem label="状态">
+            <Tag :color="detail.user.status === 1 ? 'success' : 'error'">
+              {{ detail.user.status === 1 ? '正常' : '已冻结' }}
+            </Tag>
+          </DescriptionsItem>
+          <DescriptionsItem label="信用分">
+            {{ detail.user.creditScore ?? '—' }}
+          </DescriptionsItem>
+          <DescriptionsItem label="注册时间">
+            {{ detail.user.sys001 || '—' }}
+          </DescriptionsItem>
+        </Descriptions>
+
+        <div class="mt-4 grid grid-cols-3 gap-3">
+          <div class="rounded-lg border border-gray-200 p-3">
+            <div class="text-xs text-gray-500">铜钱余额</div>
+            <div class="mt-1 text-xl font-semibold">{{ detail.balance ?? 0 }}</div>
+          </div>
+          <div class="rounded-lg border border-gray-200 p-3">
+            <div class="text-xs text-gray-500">订单数</div>
+            <div class="mt-1 text-xl font-semibold">{{ detail.orderCount ?? 0 }}</div>
+          </div>
+          <div class="rounded-lg border border-gray-200 p-3">
+            <div class="text-xs text-gray-500">可用邮票</div>
+            <div class="mt-1 text-xl font-semibold">{{ detail.stampCount ?? 0 }}</div>
+          </div>
+          <div class="rounded-lg border border-gray-200 p-3">
+            <div class="text-xs text-gray-500">发出信件</div>
+            <div class="mt-1 text-xl font-semibold">{{ detail.sentLetterCount ?? 0 }}</div>
+          </div>
+          <div class="rounded-lg border border-gray-200 p-3">
+            <div class="text-xs text-gray-500">收到信件</div>
+            <div class="mt-1 text-xl font-semibold">{{ detail.receivedLetterCount ?? 0 }}</div>
+          </div>
+          <div class="rounded-lg border border-gray-200 p-3">
+            <div class="text-xs text-gray-500">好友数</div>
+            <div class="mt-1 text-xl font-semibold">{{ detail.friendCount ?? 0 }}</div>
+          </div>
+          <div class="rounded-lg border border-gray-200 p-3">
+            <div class="text-xs text-gray-500">日记数</div>
+            <div class="mt-1 text-xl font-semibold">{{ detail.diaryCount ?? 0 }}</div>
+          </div>
+        </div>
+      </template>
+    </Drawer>
   </Page>
 </template>
