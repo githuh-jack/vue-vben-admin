@@ -67,18 +67,6 @@ export namespace BizAdminApi {
     sys001?: string;
   }
 
-  export interface Note {
-    [key: string]: any;
-    id?: number;
-    userId?: number;
-    userName?: string;
-    title?: string;
-    content?: string;
-    noteType?: string;
-    isPublic?: number;
-    sys001?: string;
-  }
-
   export interface Stamp {
     [key: string]: any;
     id?: number;
@@ -187,6 +175,80 @@ export namespace BizAdminApi {
     stampId?: number;
     stampName?: string;
     sys001?: string;
+  }
+
+  export interface Feedback {
+    [key: string]: any;
+    id?: number;
+    userId?: number;
+    /** 反馈人编号 */
+    userNo?: number;
+    /** 反馈人笔名 */
+    userName?: string;
+    content?: string;
+    contact?: string;
+    reply?: string;
+    /** 0待处理 1已处理 */
+    status?: number;
+    /** 赠送铜钱数(0=未赠送) */
+    coinAmount?: number;
+    handleTime?: string;
+    sys001?: string;
+  }
+
+  export interface Report {
+    [key: string]: any;
+    id?: number;
+    /** 举报目标类型 letter=信件 diary=日记 */
+    targetType?: string;
+    /** 被举报目标ID(信件ID/日记ID) */
+    letterId?: number;
+    reporterId?: number;
+    reportedId?: number;
+    /** 举报人笔名/编号 */
+    reporterName?: string;
+    reporterNo?: number;
+    /** 被举报人笔名/编号 */
+    reportedName?: string;
+    reportedNo?: number;
+    /** 举报分类(垃圾广告/辱骂攻击等) */
+    category?: string;
+    /** 补充说明 */
+    description?: string;
+    /** 0待处理 1已处理 */
+    status?: number;
+    /** 举报目标标题/内容(按目标类型透传) */
+    targetTitle?: string;
+    targetContent?: string;
+    /** 奖励举报人铜钱/邮票ID/信用分/勋章ID */
+    rewardCoins?: number;
+    rewardStampId?: number;
+    rewardCredit?: number;
+    rewardMedalId?: number;
+    /** 被举报人禁闭天数/扣减信用分 */
+    confineDays?: number;
+    deductCredit?: number;
+    /** 发给双方的处理邮件ID */
+    reporterMailId?: number;
+    reportedMailId?: number;
+    /** 处理时间/备注 */
+    handleTime?: string;
+    handleRemark?: string;
+    sys001?: string;
+  }
+
+  export interface Medal {
+    [key: string]: any;
+    id?: number;
+    /** 奖章名称(≤50字) */
+    name?: string;
+    /** 图标(emoji或icon名) */
+    icon?: string;
+    description?: string;
+    /** 0停用 1启用 */
+    status?: number;
+    sys001?: string;
+    sys002?: string;
   }
 }
 
@@ -324,16 +386,6 @@ export function getThoughtAdminList(params: {
   return requestClient.get('/biz/thought/admin/list', { params });
 }
 
-// ===== 笔记 =====
-export function getNoteAdminList(params: {
-  page: number;
-  limit: number;
-  userId?: number;
-  keyWord?: string;
-}) {
-  return requestClient.get('/biz/note/admin/list', { params });
-}
-
 // ===== 邮票 =====
 export function getStampAdminList() {
   return requestClient.get('/biz/stamp/admin/list');
@@ -442,6 +494,62 @@ export function getRedeemLogList(params: {
   code?: string;
 }) {
   return requestClient.get('/biz/redeem/admin/logs', { params });
+}
+
+// ===== 问题反馈 =====
+export function getFeedbackAdminList(params: {
+  page: number;
+  limit: number;
+  keyword?: string;
+  status?: number;
+}) {
+  return requestClient.get('/biz/feedback/admin/list', { params });
+}
+
+/** 处理反馈(回复+可选铜钱赠送，系统邮件通知反馈人) */
+export function handleFeedback(
+  id: number,
+  data: { reply?: string; coinAmount?: number },
+) {
+  return requestClient.post(`/biz/feedback/admin/handle/${id}`, data);
+}
+
+// ===== 举报处理 =====
+export function getPaperBoatReportList(params: {
+  page: number;
+  limit: number;
+  keyword?: string;
+  status?: number;
+}) {
+  return requestClient.get('/biz/report/admin/list', { params });
+}
+
+/** 处理举报(分别回复双方+奖励举报者+处罚被举报者，与后端ReportService.handle参数对齐) */
+export function handlePaperBoatReport(
+  id: number,
+  data: {
+    replyToReporter?: string;
+    replyToReported?: string;
+    rewardCoins?: number;
+    rewardStampId?: number;
+    rewardCredit?: number;
+    rewardMedalId?: number;
+    confineDays?: number;
+    deductCredit?: number;
+    handleRemark?: string;
+  },
+) {
+  return requestClient.post(`/biz/report/admin/handle/${id}`, data);
+}
+
+// ===== 勋章管理 =====
+export function getMedalAdminList() {
+  return requestClient.get('/biz/medal/admin/list');
+}
+
+/** 新增/编辑勋章(id为空=新增) */
+export function saveMedal(data: BizAdminApi.Medal) {
+  return requestClient.post('/biz/medal/admin/save', data);
 }
 
 // ===== 图片上传 =====

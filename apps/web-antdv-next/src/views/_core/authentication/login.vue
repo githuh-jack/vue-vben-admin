@@ -13,18 +13,26 @@ defineOptions({ name: 'Login' });
 
 const authStore = useAuthStore();
 
-const MOCK_USER_OPTIONS: BasicOption[] = [
+const DOMAIN_OPTIONS: BasicOption[] = [
   {
-    label: 'Super',
-    value: 'vben',
+    label: '自动识别',
+    value: 'auto',
   },
   {
-    label: 'Admin',
-    value: 'admin',
+    label: '平台管理端',
+    value: 'platform',
   },
   {
-    label: 'User',
-    value: 'jack',
+    label: '项目管理系统',
+    value: 'pm',
+  },
+  {
+    label: '成绩系统',
+    value: 'gs',
+  },
+  {
+    label: '课外培训',
+    value: 'tr',
   },
 ];
 
@@ -33,37 +41,17 @@ const formSchema = computed((): VbenFormSchema[] => {
     {
       component: 'VbenSelect',
       componentProps: {
-        options: MOCK_USER_OPTIONS,
-        placeholder: $t('authentication.selectAccount'),
+        options: DOMAIN_OPTIONS,
+        placeholder: '选择登录系统',
       },
-      fieldName: 'selectAccount',
-      label: $t('authentication.selectAccount'),
-      rules: z
-        .string()
-        .min(1, { message: $t('authentication.selectAccount') })
-        .optional()
-        .default('vben'),
+      defaultValue: 'auto',
+      fieldName: 'domain',
+      label: '登录系统',
     },
     {
       component: 'VbenInput',
       componentProps: {
         placeholder: $t('authentication.usernameTip'),
-      },
-      dependencies: {
-        trigger(values, form) {
-          if (values.selectAccount) {
-            const findUser = MOCK_USER_OPTIONS.find(
-              (item) => item.value === values.selectAccount,
-            );
-            if (findUser) {
-              form.setValues({
-                password: '123456',
-                username: findUser.value,
-              });
-            }
-          }
-        },
-        triggerFields: ['selectAccount'],
       },
       fieldName: 'username',
       label: $t('authentication.username'),
