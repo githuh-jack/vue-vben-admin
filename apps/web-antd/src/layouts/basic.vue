@@ -20,60 +20,9 @@ import { openWindow } from '@vben/utils';
 
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
+import { markAllTodoNotificationsRead } from '#/api/todo';
+import { useTodoNotify } from '#/views/todo/use-todo-notify';
 import LoginForm from '#/views/_core/authentication/login.vue';
-
-const notifications = ref<NotificationItem[]>([
-  {
-    id: 1,
-    avatar: 'https://avatar.vercel.sh/vercel.svg?text=VB',
-    date: '3小时前',
-    isRead: true,
-    message: '描述信息描述信息描述信息',
-    title: '收到了 14 份新周报',
-  },
-  {
-    id: 2,
-    avatar: 'https://avatar.vercel.sh/1',
-    date: '刚刚',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '朱偏右 回复了你',
-  },
-  {
-    id: 3,
-    avatar: 'https://avatar.vercel.sh/1',
-    date: '2024-01-01',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '曲丽丽 评论了你',
-  },
-  {
-    id: 4,
-    avatar: 'https://avatar.vercel.sh/satori',
-    date: '1天前',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '代办提醒',
-  },
-  {
-    id: 5,
-    avatar: 'https://avatar.vercel.sh/satori',
-    date: '1天前',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '跳转Workspace示例',
-    link: '/workspace',
-  },
-  {
-    id: 6,
-    avatar: 'https://avatar.vercel.sh/satori',
-    date: '1天前',
-    isRead: false,
-    message: '描述信息描述信息描述信息',
-    title: '跳转外部链接示例',
-    link: 'https://doc.vben.pro',
-  },
-]);
 
 const router = useRouter();
 const userStore = useUserStore();
@@ -81,9 +30,39 @@ const authStore = useAuthStore();
 const accessStore = useAccessStore();
 const { destroyWatermark, updateWatermark } = useWatermark();
 const { isDark } = usePreferences();
-const showDot = computed(() =>
-  notifications.value.some((item) => !item.isRead),
+
+/** 待办提醒：全站轮询，任一页面都能收到站内信/桌面通知 */
+const {
+  notifications: todoNotices,
+  poll: pollTodoNotices,
+  read: readTodoNotice,
+  unread: todoUnread,
+} = useTodoNotify((notice) => {
+  void router.push({
+    path: '/todo/list',
+    query: notice?.itemId ? { itemId: String(notice.itemId) } : {},
+  });
+});
+
+/** 顶栏手动移除的消息仅在本地隐藏，不影响后端未读状态 */
+const hiddenNoticeIds = ref<Set<number>>(new Set());
+
+const notifications = computed<NotificationItem[]>(() =>
+  todoNotices.value
+    .filter((item) => !hiddenNoticeIds.value.has(item.id))
+    .map((item) => ({
+      avatar: preferences.app.defaultAvatar,
+      date: item.createTime || '',
+      id: item.id,
+      isRead: item.readStatus === 1,
+      link: '/todo/list',
+      message: item.content || '',
+      query: item.itemId ? { itemId: String(item.itemId) } : undefined,
+      title: item.title || '待办提醒',
+    })),
 );
+
+const showDot = computed(() => todoUnread.value > 0);
 
 const menus = computed(() => [
   {
@@ -131,27 +110,30 @@ async function handleLogout() {
 }
 
 function handleNoticeClear() {
-  notifications.value = [];
+  hiddenNoticeIds.value = new Set(todoNotices.value.map((item) => item.id));
 }
 
 function markRead(id: number | string) {
-  const item = notifications.value.find((item) => item.id === id);
-  if (item) {
-    item.isRead = true;
-  }
+  void readTodoNotice(Number(id));
 }
 
 function remove(id: number | string) {
-  notifications.value = notifications.value.filter((item) => item.id !== id);
+  hiddenNoticeIds.value = new Set([...hiddenNoticeIds.value, Number(id)]);
 }
 
-function handleMakeAll() {
-  notifications.value.forEach((item) => (item.isRead = true));
+async function handleMakeAll() {
+  await markAllTodoNotificationsRead();
+  await pollTodoNotices();
 }
 
-const viewAll = () => {};
+const viewAll = () => {
+  void router.push('/todo/list');
+};
 
 const handleClick = (item: NotificationItem) => {
+  if (item.id) {
+    markRead(item.id);
+  }
   // 如果通知项有链接，点击时跳转
   if (item.link) {
     navigateTo(item.link, item.query, item.state);

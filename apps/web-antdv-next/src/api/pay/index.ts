@@ -122,6 +122,86 @@ export namespace PayApi {
     role: string;
     permissions: string[];
   }
+
+  export interface RefundRecord {
+    [key: string]: any;
+    id?: number;
+    refundNo?: string;
+    paymentId?: number;
+    orderId?: number;
+    orderNo?: string;
+    userId?: number;
+    userName?: string;
+    amount?: number;
+    payWay?: string;
+    channelRefundNo?: string;
+    channelTradeNo?: string;
+    channelStatus?: number;
+    confirmStatus?: number;
+    operatorName?: string;
+    refundTime?: string;
+    remark?: string;
+    sys001?: string;
+  }
+
+  export interface ReconBatch {
+    [key: string]: any;
+    id?: number;
+    batchNo?: string;
+    periodStart?: string;
+    periodEnd?: string;
+    payWay?: string;
+    status?: number;
+    internalCount?: number;
+    internalAmount?: number;
+    channelCount?: number;
+    channelAmount?: number;
+    matchedCount?: number;
+    diffCount?: number;
+    pendingDiffCount?: number;
+    createName?: string;
+    lockName?: string;
+    lockTime?: string;
+    confirmName?: string;
+    confirmTime?: string;
+    remark?: string;
+    sys001?: string;
+  }
+
+  export interface ReconChannel {
+    [key: string]: any;
+    id?: number;
+    batchId?: number;
+    channelRefundNo?: string;
+    orderNo?: string;
+    amount?: number;
+    payWay?: string;
+    status?: number;
+    refundTime?: string;
+    remark?: string;
+  }
+
+  export interface ReconItem {
+    [key: string]: any;
+    id?: number;
+    batchId?: number;
+    diffType?: number;
+    refundId?: number;
+    paymentId?: number;
+    refundNo?: string;
+    channelRefundNo?: string;
+    orderNo?: string;
+    payWay?: string;
+    internalAmount?: number;
+    channelAmount?: number;
+    diffAmount?: number;
+    channelStatus?: number;
+    handleStatus?: number;
+    handleName?: string;
+    handleTime?: string;
+    handleRemark?: string;
+    remark?: string;
+  }
 }
 
 // ===== 订单 =====
@@ -310,4 +390,74 @@ export async function downloadBlob(
   link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
+}
+
+// ===== 退款对账 =====
+export function getPayReconBatchPage(params: any) {
+  return requestClient.get<any>('/pay/recon/batch/page', { params });
+}
+
+export function getPayReconBatchDetail(id: number) {
+  return requestClient.get<{
+    batch: PayApi.ReconBatch;
+    byType: Array<{ count: number; diffType: number; label: string }>;
+    channels: PayApi.ReconChannel[];
+    items: PayApi.ReconItem[];
+  }>(`/pay/recon/batch/detail/${id}`);
+}
+
+export function createPayReconBatch(data: any) {
+  return requestClient.post<PayApi.ReconBatch>('/pay/recon/batch/create', data);
+}
+
+/** 导入渠道退款明细：支持 items 数组或 content CSV 文本 */
+export function importPayReconChannel(data: any) {
+  return requestClient.post<{ imported: number; skipped: number }>(
+    '/pay/recon/batch/import',
+    data,
+  );
+}
+
+export function comparePayReconBatch(id: number) {
+  return requestClient.post<{
+    channelCount: number;
+    diffCount: number;
+    internalCount: number;
+    matchedCount: number;
+  }>(`/pay/recon/batch/compare/${id}`);
+}
+
+export function lockPayReconBatch(id: number) {
+  return requestClient.post<PayApi.ReconBatch>(`/pay/recon/batch/lock/${id}`);
+}
+
+export function confirmPayReconBatch(id: number) {
+  return requestClient.post<PayApi.ReconBatch>(`/pay/recon/batch/confirm/${id}`);
+}
+
+export function exportPayReconBatch(id: number) {
+  return requestClient.get(`/pay/recon/batch/export/${id}`, {
+    responseType: 'blob',
+  } as any);
+}
+
+export function getPayReconItemPage(params: any) {
+  return requestClient.get<any>('/pay/recon/item/page', { params });
+}
+
+/** action: supplement 补记 / ignore 忽略 */
+export function handlePayReconItem(data: any) {
+  return requestClient.post<PayApi.ReconItem>('/pay/recon/item/handle', data);
+}
+
+export function getPayRefundPage(params: any) {
+  return requestClient.get<any>('/pay/recon/refund/page', { params });
+}
+
+/** 人工登记渠道退款单号/渠道退款状态 */
+export function updatePayRefundChannel(data: any) {
+  return requestClient.post<PayApi.RefundRecord>(
+    '/pay/recon/refund/channel',
+    data,
+  );
 }

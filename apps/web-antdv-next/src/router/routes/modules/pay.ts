@@ -29,6 +29,12 @@ const routes: RouteRecordRaw[] = [
         meta: { icon: 'lucide:chart-pie', title: '财务总览' },
       },
       {
+        name: 'PayRecon',
+        path: '/app/pay/recon',
+        component: () => import('#/views/app/pay/recon/index.vue'),
+        meta: { icon: 'lucide:scale', title: '退款对账' },
+      },
+      {
         name: 'PayConfig',
         path: '/app/pay/config',
         component: () => import('#/views/app/pay/config/index.vue'),

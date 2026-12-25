@@ -285,6 +285,7 @@ function openRefund(record: PayApi.Order) {
     amount: Number(record.amount ?? 0) - Number(record.refundAmount ?? 0),
     remark: '',
     tradeNo: '',
+    channelRefundNo: '',
   };
   refundVisible.value = true;
 }
@@ -658,8 +659,15 @@ onMounted(async () => {
           <div class="mb-1 text-sm">退款备注</div>
           <Input v-model:value="refundForm.remark" />
         </div>
+        <div>
+          <div class="mb-1 text-sm">渠道退款单号(线上渠道建议填写)</div>
+          <Input
+            v-model:value="refundForm.channelRefundNo"
+            placeholder="渠道后台的退款单号，用于退款对账"
+          />
+        </div>
         <div class="text-xs text-gray-400">
-          课时订单将按退款金额比例冲减未使用课时，并生成退款流水。
+          课时订单将按退款金额比例冲减未使用课时，并生成退款流水与退款单；渠道单号也可在"退款对账-退款单台账"补登记。
         </div>
       </div>
     </Modal>
